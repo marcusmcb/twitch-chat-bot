@@ -169,6 +169,10 @@ You can do the same for the text returned from any of the chat commands in this 
 
 This repo also features the necessary Twitch EventSub handlers to listen for and respond to points redemptions that occur in your channel.  In my use case, I have the EventSub handlers in this repo keyed to listen for and respond to redemptions which, in turn, trigger scene changes within my OBS software.  These EventSub handlers can be modified to listen and respond to any channel point redemptions you have configured for your own channel.
 
+The webhook deduplicates both EventSub message IDs and redemption IDs for ten minutes, so duplicate deliveries of a redemption do not repeat its OBS action or chat response. Separate redemptions of the same reward still run normally. This cache is local to one running process and resets on restart; run a single bot instance on Heroku to avoid independent instances responding to the same redemption.
+
+Run `npm test` for syntax checks, command registry checks, and offline webhook regression tests. The webhook tests use mocked Twitch and OBS connections.
+
 <hr>
 
 ## Procfile

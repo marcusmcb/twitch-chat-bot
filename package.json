@@ -8,7 +8,7 @@
     "start": "node index.js",
     "dev": "nodemon index.js",
     "registry:smoke": "node -e \"const { getCommand, listCommands } = require('./command-registry/commandRegistry'); for (const name of ['hello','HELLO','stuck','birb','today','weather']) { const entry = getCommand(name); if (!entry) throw new Error(name + ' missing'); console.log(name + ':' + entry.type + ':obs=' + entry.requiresObs); } console.log('registered=' + listCommands().length)\"",
-    "test": "npm run check --silent && npm run registry:smoke --silent"
+    "test": "npm run check --silent && npm run registry:smoke --silent && node --test"
   },
   "repository": {
     "type": "git",

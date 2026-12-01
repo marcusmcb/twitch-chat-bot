@@ -60,7 +60,7 @@ server.listen(PORT, '0.0.0.0', () => {
 // bot logic and TMI client config and connection
 let userCommandHistory = {}
 const COMMAND_REPEAT_LIMIT = 10
-const processedEventSubMessageIds = new Set()
+const processedEventSubIds = new Set()
 
 const runCommandSafely = async (command, commandEntry, context) => {
 	try {
@@ -249,17 +249,29 @@ app.post('/webhook', async (req, res) => {
 		console.log('--------------------')
 		const eventSubMessageId =
 			req.header('Twitch-Eventsub-Message-Id') || ''
+		const notificationIds = []
+		if (eventSubMessageId) {
+			notificationIds.push(`message:${eventSubMessageId}`)
+		}
 		if (
-			eventSubMessageId &&
-			processedEventSubMessageIds.has(eventSubMessageId)
+			req.body.subscription.type ===
+				'channel.channel_points_custom_reward_redemption.add' &&
+			req.body.event.id
 		) {
+			notificationIds.push(`redemption:${req.body.event.id}`)
+		}
+		if (notificationIds.some((id) => processedEventSubIds.has(id))) {
 			console.log('Duplicate EventSub notification ignored')
 			return res.status(204).end()
 		}
-		if (eventSubMessageId) {
-			processedEventSubMessageIds.add(eventSubMessageId)
+		if (notificationIds.length > 0) {
+			for (const id of notificationIds) {
+				processedEventSubIds.add(id)
+			}
 			setTimeout(() => {
-				processedEventSubMessageIds.delete(eventSubMessageId)
+				for (const id of notificationIds) {
+					processedEventSubIds.delete(id)
+				}
 			}, 10 * 60 * 1000)
 		}
 		if (
