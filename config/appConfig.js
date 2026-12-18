@@ -36,6 +36,9 @@ const appConfig = {
 		apiToken: process.env.HEROKU_API_TOKEN,
 		appName: process.env.HEROKU_APP_NAME,
 	},
+	eventSub: {
+		enabled: getBoolean('EVENTSUB_ENABLED', true),
+	},
 	obs: {
 		enabled: getBoolean('DISPLAY_OBS_MESSAGES'),
 		websocketAddress:

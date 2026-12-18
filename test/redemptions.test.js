@@ -7,11 +7,12 @@ const redemptionData = require('../redemptions/data/redemptionData')
 
 const redemptionType = 'channel.channel_points_custom_reward_redemption.add'
 
-const createWebhook = ({ obsFails = false, obsPending = false } = {}) => {
+const createWebhook = ({ obsFails = false, obsPending = false, eventSubEnabled = true } = {}) => {
 	const messages = []
 	const obsCalls = []
 	const timers = []
 	const routes = new Map()
+	let eventSubStarts = 0
 	let resumeObs
 	const obsReady = new Promise((resolve) => { resumeObs = resolve })
 	const app = {
@@ -25,6 +26,7 @@ const createWebhook = ({ obsFails = false, obsPending = false } = {}) => {
 	const appConfig = {
 		port: 0,
 		twitch: {},
+		eventSub: { enabled: eventSubEnabled },
 		obs: { enabled: false },
 		getMissingRequiredConfig: () => [],
 	}
@@ -84,7 +86,10 @@ const createWebhook = ({ obsFails = false, obsPending = false } = {}) => {
 			createEventSubSubscription: async () => {},
 		},
 		'./auth/refreshEventSubToken': {
-			ensureValidEventSubToken: async () => ({ expiresIn: 3600 }),
+			ensureValidEventSubToken: async () => {
+				eventSubStarts++
+				return { expiresIn: 3600 }
+			},
 			refreshEventSubToken: async () => {},
 		},
 		'./auto-commands/config/autoCommandsConfig': () => {},
@@ -123,8 +128,20 @@ const createWebhook = ({ obsFails = false, obsPending = false } = {}) => {
 		await routes.get('/webhook')(req, res)
 		return res.statusCode
 	}
-	return { deliver, messages, obsCalls, timers, resumeObs }
+	return { deliver, messages, obsCalls, timers, resumeObs, eventSubStarts }
 }
+
+test('disabled EventSub skips startup and rejects webhook deliveries', async () => {
+	const { deliver, eventSubStarts, messages, obsCalls } = createWebhook({ eventSubEnabled: false })
+	assert.equal(eventSubStarts, 0)
+	assert.equal(await deliver(), 503)
+	assert.equal(messages.length, 0)
+	assert.equal(obsCalls.length, 0)
+})
+
+test('enabled EventSub starts normally', () => {
+	assert.equal(createWebhook().eventSubStarts, 1)
+})
 
 for (const [title, data] of [
 	['Water Those Dogs', redemptionData.water_those_dogs],

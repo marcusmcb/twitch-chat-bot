@@ -126,6 +126,11 @@ io.on('connection', (socket) => {
 
 // IIFE to set up the Twitch EventSub subscription
 ;(async () => {
+	if (!appConfig.eventSub.enabled) {
+		console.log('Twitch EventSub is disabled.')
+		return
+	}
+
 	try {
 		const callbackUrl = `${appConfig.herokuUrl}/webhook`
 		console.log('----------------------------------')
@@ -205,6 +210,10 @@ app.post('/update-pi-endpoint', express.json(), (req, res) => {
 
 // Twitch EventSub webhook endpoint and redemption handler
 app.post('/webhook', async (req, res) => {
+	if (!appConfig.eventSub.enabled) {
+		return res.status(503).end()
+	}
+
 	console.log('EventSub webhook received')
 	console.log('-----------------')
 
